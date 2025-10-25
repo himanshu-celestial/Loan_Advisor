@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Advisor</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Chart.js for graphing -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        /* Custom scrollbar for better look in dark mode */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1f2937; /* Dark background */
+        }
+        .advisor-card {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen p-4 sm:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-indigo-400 mb-2">Financial Loan Advisor</h1>
+            <p class="text-gray-400 text-lg">Input your details to analyze loan viability and costs (in Rupees).</p>
+        </header>
+
+        <main class="grid lg:grid-cols-3 gap-8">
+            <!-- Input Form Card -->
+            <div class="lg:col-span-1 p-6 bg-gray-800 rounded-xl advisor-card h-full">
+                <h2 class="text-2xl font-bold mb-6 border-b border-gray-700 pb-3 text-white">Your Financial Profile</h2>
+                
+                <form id="loan-form" class="space-y-4">
+                    <!-- Income -->
+                    <div>
+                        <label for="income" class="block text-sm font-medium text-gray-300">Gross Monthly Income (₹)</label>
+                        <input type="number" id="income" value="60000" class="mt-1 block w-full rounded-lg border-gray-600 bg-gray-700 text-white p-3 focus:ring-indigo-500 focus:border-indigo-500" placeholder="e.g., 60000" required min="1">
+                    </div>
+
+                    <!-- Expenditure -->
+                    <div>
+                        <label for="expenditure" class="block text-sm font-medium text-gray-300">Total Monthly Expenditure (₹)</label>
+                        <input type="number" id="expenditure" value="25000" class="mt-1 block w-full rounded-lg border-gray-600 bg-gray-700 text-white p-3 focus:ring-indigo-500 focus:border-indigo-500" placeholder="e.g., 25000" required min="0">
+                        <p class="text-xs text-gray-500 mt-1">Include rent, utilities, food, entertainment, etc. Do NOT include the potential new loan payment.</p>
+                    </div>
+                    
+                    <!-- Existing Debt -->
+                    <div>
+                        <label for="existingDebt" class="block text-sm font-medium text-gray-300">Existing Monthly Debt Payments (₹)</label>
+                        <input type="number" id="existingDebt" value="5000" class="mt-1 block w-full rounded-lg border-gray-600 bg-gray-700 text-white p-3 focus:ring-indigo-500 focus:border-indigo-500" placeholder="e.g., 5000" required min="0">
+                        <p class="text-xs text-gray-500 mt-1">Car loans, student loans, credit card minimums, etc.</p>
+                    </div>
+
+                    <div class="h-px bg-gray-700 my-6"></div>
+
+                    <!-- Loan Amount -->
+                    <div>
+                        <label for="loanAmount" class="block text-sm font-medium text-gray-300">Desired Loan Amount (₹)</label>
+                        <input type="number" id="loanAmount" value="2000000" class="mt-1 block w-full rounded-lg border-gray-600 bg-gray-700 text-white p-3 focus:ring-indigo-500 focus:border-indigo-500" placeholder="e.g., 20,00,000" required min="1000">
+                    </div>
+
+                    <!-- Interest Rate -->
+                    <div>
+                        <label for="interestRate" class="block text-sm font-medium text-gray-300">Annual Interest Rate (%)</label>
+                        <input type="number" id="interestRate" value="8.5" step="0.01" class="mt-1 block w-full rounded-lg border-gray-600 bg-gray-700 text-white p-3 focus:ring-indigo-500 focus:border-indigo-500" placeholder="e.g., 8.5" required min="0.01">
+                    </div>
+
+                    <!-- Term -->
+                    <div>
+                        <label for="loanTerm" class="block text-sm font-medium text-gray-300">Loan Term (Years)</label>
+                        <input type="number" id="loanTerm" value="20" class="mt-1 block w-full rounded-lg border-gray-600 bg-gray-700 text-white p-3 focus:ring-indigo-500 focus:border-indigo-500" placeholder="e.g., 20" required min="1">
+                    </div>
+
+                    <button type="submit" class="w-full py-3 px-4 mt-6 bg-indigo-600 hover:bg-indigo-700 rounded-lg text-white font-semibold transition duration-200">
+                        Calculate & Advise
+                    </button>
+                </form>
+            </div>
+
+            <!-- Results and Recommendation Card -->
+            <div class="lg:col-span-2 space-y-8">
+                <div id="results-card" class="p-6 bg-gray-800 rounded-xl advisor-card hidden">
+                    <h2 class="text-2xl font-bold mb-4 border-b border-gray-700 pb-3 text-white">Your Advisory Report</h2>
+
+                    <!-- Recommendation Verdict -->
+                    <div id="recommendation-verdict" class="p-4 rounded-lg mb-4">
+                        <p class="text-xl font-semibold"></p>
+                    </div>
+
+                    <!-- Key Financial Metrics -->
+                    <div class="grid sm:grid-cols-3 gap-4 text-center mt-6">
+                        <div class="bg-gray-700 p-4 rounded-lg">
+                            <p class="text-sm text-gray-400">Monthly Payment</p>
+                            <p id="monthly-payment" class="text-2xl font-bold text-teal-400 mt-1">₹0.00</p>
+                        </div>
+                        <div class="bg-gray-700 p-4 rounded-lg">
+                            <p class="text-sm text-gray-400">Total DTI Ratio</p>
+                            <p id="dti-ratio" class="text-2xl font-bold text-yellow-400 mt-1">0.00%</p>
+                        </div>
+                        <div class="bg-gray-700 p-4 rounded-lg">
+                            <p class="text-sm text-gray-400">Total Interest Paid</p>
+                            <p id="total-interest" class="text-2xl font-bold text-red-400 mt-1">₹0.00</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Disposable Income Breakdown -->
+                    <div class="mt-6 p-4 bg-gray-700 rounded-lg">
+                        <h3 class="text-lg font-semibold text-white mb-2">Monthly Cash Flow Analysis</h3>
+                        <div class="text-sm grid grid-cols-2 gap-2">
+                            <p>Gross Income:</p><p id="sum-income" class="font-semibold text-right text-green-400"></p>
+                            <p>Total Expenses (Existing + New Loan):</p><p id="sum-expenses" class="font-semibold text-right text-red-400"></p>
+                            <div class="col-span-2 h-px bg-gray-600 my-1"></div>
+                            <p class="font-bold">Remaining Disposable Income:</p><p id="disposable-income" class="font-extrabold text-right text-indigo-400 text-lg"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Graph Card -->
+                <div id="graph-card" class="p-6 bg-gray-800 rounded-xl advisor-card hidden">
+                    <h2 class="text-2xl font-bold mb-4 border-b border-gray-700 pb-3 text-white">Principal vs. Interest Over Time</h2>
+                    <canvas id="amortizationChart"></canvas>
+                </div>
+
+                <!-- Initial Placeholder -->
+                <div id="initial-message" class="p-12 bg-gray-800 rounded-xl text-center">
+                    <svg class="mx-auto h-12 w-12 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 17h.01M12 14h.01M15 17h.01M15 14h.01M12 11h.01M9 11h.01M15 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                    <h3 class="mt-2 text-xl font-medium text-gray-300">Ready to Analyze</h3>
+                    <p class="mt-1 text-sm text-gray-400">Enter your details on the left and click "Calculate & Advise" to see your financial outlook.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Set up the global chart variable
+        let myChart = null;
+        
+        // Rupee Formatter for INR (Indian Rupee)
+        const rupeeFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+
+
+        /**
+         * The core function to calculate the monthly loan payment (M) 
+         * using the amortization formula: M = P [ i(1 + i)^n ] / [ (1 + i)^n - 1]
+         * @param {number} P - Principal (Loan Amount)
+         * @param {number} R - Annual Interest Rate (%)
+         * @param {number} Y - Term in Years
+         * @returns {number} The calculated monthly payment
+         */
+        function calculateMonthlyPayment(P, R, Y) {
+            const i = R / 100 / 12; // Monthly Interest Rate (as a decimal)
+            const n = Y * 12; // Total number of payments
+
+            if (i === 0) {
+                // Handle 0% interest case
+                return P / n;
+            }
+
+            const numerator = i * Math.pow(1 + i, n);
+            const denominator = Math.pow(1 + i, n) - 1;
+            
+            return P * (numerator / denominator);
+        }
+
+        /**
+         * Calculates the full amortization schedule for the graph.
+         * @param {number} principal - Loan amount
+         * @param {number} monthlyRate - Monthly interest rate (as a decimal)
+         * @param {number} numPayments - Total number of payments
+         * @returns {object} An object containing labels, principal data, and interest data
+         */
+        function createAmortizationSchedule(principal, monthlyRate, numPayments) {
+            let balance = principal;
+            let totalInterest = 0;
+            const labels = [];
+            const interestData = [];
+            const principalData = [];
+            
+            for (let month = 1; month <= numPayments; month++) {
+                // Get the consistent monthly payment M
+                const monthlyPayment = calculateMonthlyPayment(principal, monthlyRate * 12 * 100, numPayments / 12);
+                
+                const interestPaid = balance * monthlyRate;
+                const principalPaid = monthlyPayment - interestPaid;
+                
+                // Update balance
+                balance -= principalPaid;
+                totalInterest += interestPaid;
+
+                // Stop if balance goes negative (only happens on the last payment)
+                if (balance < 0) {
+                    balance = 0;
+                }
+
+                // Collect data points every year (12 months) for a cleaner graph
+                if (month % 12 === 0 || month === 1) {
+                    labels.push(`Year ${Math.ceil(month / 12)}`);
+                    interestData.push(totalInterest);
+                    principalData.push(principal - balance);
+                }
+            }
+
+            // Ensure the final payment is included if the loan term is not perfectly divisible by 12 months
+            if (numPayments % 12 !== 0) {
+                 labels.push(`Month ${numPayments}`);
+                 interestData.push(totalInterest);
+                 principalData.push(principal - balance);
+            }
+
+            // Return the total interest (which can be used for the UI) and the graph data
+            return {
+                totalInterest: totalInterest,
+                graphData: { labels, interestData, principalData }
+            };
+        }
+
+        /**
+         * Updates the Chart.js visualization.
+         * @param {object} data - The data object from createAmortizationSchedule
+         */
+        function updateChart(data) {
+            const ctx = document.getElementById('amortizationChart').getContext('2d');
+
+            if (myChart) {
+                myChart.destroy();
+            }
+
+            // Create a new Chart instance
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Total Principal Paid',
+                            data: data.principalData,
+                            backgroundColor: 'rgba(52, 211, 163, 0.2)', // Teal
+                            borderColor: 'rgb(52, 211, 163)',
+                            tension: 0.4,
+                            fill: true,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Total Interest Paid',
+                            data: data.interestData,
+                            backgroundColor: 'rgba(239, 68, 68, 0.2)', // Red
+                            borderColor: 'rgb(239, 68, 68)',
+                            tension: 0.4,
+                            fill: true,
+                            yAxisID: 'y'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Cumulative Amount Paid (₹)', // Updated label
+                                color: '#9ca3af' // gray-400
+                            },
+                            ticks: {
+                                color: '#9ca3af',
+                                callback: function(value, index, ticks) {
+                                    // Use Rupee formatter for ticks
+                                    return rupeeFormatter.format(value);
+                                }
+                            },
+                            grid: {
+                                color: '#374151' // gray-700
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Loan Term',
+                                color: '#9ca3af'
+                            },
+                            ticks: {
+                                color: '#9ca3af'
+                            },
+                            grid: {
+                                color: '#374151'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#e5e7eb' // gray-200
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        // Use Rupee formatter for tooltips
+                                        label += rupeeFormatter.format(context.parsed.y);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+
+        // Main function to handle form submission
+        document.getElementById('loan-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            // 1. Get Inputs
+            const income = parseFloat(document.getElementById('income').value);
+            const expenditure = parseFloat(document.getElementById('expenditure').value);
+            const existingDebt = parseFloat(document.getElementById('existingDebt').value);
+            const loanAmount = parseFloat(document.getElementById('loanAmount').value);
+            const interestRate = parseFloat(document.getElementById('interestRate').value);
+            const loanTerm = parseFloat(document.getElementById('loanTerm').value);
+
+            // Basic validation
+            if (isNaN(income) || isNaN(loanAmount) || isNaN(interestRate) || isNaN(loanTerm) || isNaN(expenditure) || isNaN(existingDebt)) {
+                console.error("Please ensure all fields have valid numbers.");
+                return;
+            }
+
+            // 2. Perform Calculations
+            const monthlyRateDecimal = interestRate / 100 / 12; // Monthly rate for schedule calculation
+            
+            // Calculate Monthly Payment (M)
+            const monthlyPayment = calculateMonthlyPayment(loanAmount, interestRate, loanTerm);
+            
+            // Calculate DTI Ratio
+            const totalMonthlyDebt = existingDebt + monthlyPayment;
+            const dtiRatio = (totalMonthlyDebt / income) * 100; // Debt-to-Income Ratio
+            
+            // Calculate Disposable Income
+            const totalMonthlyOutflow = expenditure + totalMonthlyDebt;
+            const disposableIncome = income - totalMonthlyOutflow;
+
+            // 3. Create Amortization Schedule and get Total Interest
+            const scheduleResult = createAmortizationSchedule(loanAmount, monthlyRateDecimal, loanTerm * 12);
+            const totalInterestPaid = scheduleResult.totalInterest;
+
+            // 4. Update UI Elements
+            // Use the globally defined Rupee formatter
+            const formatter = rupeeFormatter;
+            
+            document.getElementById('monthly-payment').textContent = formatter.format(monthlyPayment);
+            document.getElementById('dti-ratio').textContent = `${dtiRatio.toFixed(2)}%`;
+            document.getElementById('total-interest').textContent = formatter.format(totalInterestPaid);
+            
+            document.getElementById('sum-income').textContent = formatter.format(income);
+            document.getElementById('sum-expenses').textContent = formatter.format(totalMonthlyOutflow);
+            document.getElementById('disposable-income').textContent = formatter.format(disposableIncome);
+
+            // Show results and graph cards, hide initial message
+            document.getElementById('initial-message').classList.add('hidden');
+            document.getElementById('results-card').classList.remove('hidden');
+            document.getElementById('graph-card').classList.remove('hidden');
+
+            // 5. Provide Recommendation
+            const verdictElement = document.querySelector('#recommendation-verdict p');
+            const verdictContainer = document.getElementById('recommendation-verdict');
+            let recommendationText = "";
+            let bgColor = "bg-green-600"; // Default to positive
+
+            if (dtiRatio <= 36) {
+                // Excellent or Good DTI
+                if (disposableIncome > (income * 0.20)) {
+                    recommendationText = "VERDICT: Highly Recommended. Your Debt-to-Income ratio is excellent, and you maintain strong disposable income after all payments. You can comfortably afford this loan.";
+                    bgColor = "bg-green-600";
+                } else {
+                    recommendationText = "VERDICT: Recommended. Your DTI ratio is healthy, though your remaining disposable income is moderate. Ensure you have a safety net.";
+                    bgColor = "bg-emerald-500";
+                }
+            } else if (dtiRatio > 36 && dtiRatio <= 43) {
+                // Acceptable but requires caution
+                recommendationText = "VERDICT: Proceed with Caution. Your DTI ratio is high, which may strain your finances. We advise re-evaluating the loan amount or term to lower the monthly payment.";
+                bgColor = "bg-yellow-600";
+            } else {
+                // Unacceptable DTI
+                recommendationText = "VERDICT: Not Recommended. Your total monthly debt is too high relative to your income. Taking this loan would place severe strain on your monthly budget.";
+                bgColor = "bg-red-600";
+            }
+            
+            // Apply verdict styling
+            verdictElement.textContent = recommendationText;
+            verdictContainer.className = `p-4 rounded-lg mb-4 text-white ${bgColor}`;
+
+            // 6. Update Graph
+            updateChart(scheduleResult.graphData);
+        });
+
+        // Run calculation once on load with default values for immediate results
+        document.getElementById('loan-form').dispatchEvent(new Event('submit', { cancelable: true }));
+
+    </script>
+</body>
+</html>
